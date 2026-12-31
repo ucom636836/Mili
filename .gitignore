@@ -14,3 +14,8 @@ famicom-web/games/rom*.js
 famicom-web/retro/
 famicom-web/jsnes.min.js
 famicom-web/jsnes-LICENSE.txt
+*.apk
+*.idsig
+*.p12
+*.keystore
+*.jks

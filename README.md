@@ -2,7 +2,11 @@
 
 從[經典遊戲對戰所](https://fc-duel-boc636.boc.bocapp.org/)的 103 款清單選出 44 款 FC 遊戲。使用 40 款 JSNES 遊戲和 4 款 FCEUmm 相容遊戲。兩個《坦克大戰》版本的內容不同，均有保留。
 
-## 完整安裝包
+## Android 平板
+
+[Android 版安裝、雙人連線和建置](android/README.md)。APK 內含遊戲與模擬器，兩台平板可直接連線。
+
+## Windows 完整安裝包
 
 在 Windows 10 或 11 x64 電腦完整解壓縮，雙擊 Start-LAN.cmd。保持命令視窗開啟。平板與電腦連至同一個私人區域網路，在 Safari 或 Chrome 開啟視窗顯示的內網網址。手機、平板端無須安裝 App。
 
