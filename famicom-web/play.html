@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mili 紅白機</title><style>
+*{box-sizing:border-box}body{margin:0;background:#160f12;color:#fff4df;font:16px system-ui}header{display:flex;gap:15px;align-items:center;background:#721e32;padding:0 3%;height:56px}a{color:inherit;text-decoration:none;flex:none}strong{flex:1}button{background:#ffdc93;color:#491420;border:0;padding:8px 10px;border-radius:6px;flex:none;font: bold 14px system-ui;touch-action:manipulation}strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small{color:#ffdc93;margin-left:auto;flex:none}#frame{height:calc(100vh - 56px);height:calc(100dvh - 56px);width:100%}#status{position:absolute;top:46%;width:100%;text-align:center;pointer-events:none}
+</style><header><a href="index.html">遊戲庫</a><strong></strong><small></small><button hidden disabled id="credit">投幣</button><button hidden disabled id="begin">開始</button></header><div id="frame"><div id="game"></div></div><div id="status">載入遊戲中…</div>
+<script src="catalog.js"></script><script>
+function decode(v){const s=atob(v),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b}
+function load(url){return new Promise((ok,no)=>{const el=document.createElement('script');el.src=url;el.onload=()=>{el.remove();ok()};el.onerror=no;document.head.append(el)})}
+if(location.search.includes('host=1')){
+ const get=HTMLCanvasElement.prototype.getContext
+ HTMLCanvasElement.prototype.getContext=function(kind,opts,...rest){return get.call(this,kind,kind.includes('webgl')?{...opts,preserveDrawingBuffer:true}:opts,...rest)}
+}
+async function openGame(){
+ if(!document.createElement('canvas').getContext('webgl')){
+ document.querySelector('#status').textContent='本遊戲需要 WebGL。請開啟硬體加速後重新整理。';return
+ }
+ const x=CATALOG.find(g=>g.id===new URLSearchParams(location.search).get('id')&&g.core)
+ document.title=document.querySelector('strong').textContent=x.title
+ document.querySelector('small').textContent=x.system
+ if(x.system==='街機'){
+  document.querySelector('small').hidden=true
+  for(const [id,key] of [['credit',2],['begin',3]]){
+   const button=document.getElementById(id);button.hidden=false
+   button.onclick=()=>{button.blur();const gm=EJS_emulator.gameManager;gm.simulateInput(0,key,1);setTimeout(()=>gm.simulateInput(0,key,0),180)}
+  }
+ }
+ await Promise.all(['retro/unpack.js','retro/'+x.core+'.js',x.path].map(load))
+ Object.assign(window,{EJS_core:x.core,EJS_player:'#game',EJS_pathtodata:'retro/',EJS_gameUrl:new File([localGame],x.filename),EJS_gameName:x.filename,EJS_disableAutoLang:false,EJS_threads:false,EJS_startOnLoaded:true,EJS_color:'#ae324f',EJS_CacheLimit:0,EJS_onGameStart(){window.started=true;document.querySelectorAll("header button").forEach(b=>b.disabled=false)}})
+ window.localGame=null
+ document.querySelector('#status').hidden=true
+ await load('retro/loader.js')
+}
+openGame().catch(()=>document.querySelector('#status').textContent='載入失敗，請檢查遊戲檔與 WebGL 支援。')
+</script><script src="room.js"></script></html>

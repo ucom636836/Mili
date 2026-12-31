@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mili 紅白機</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f4f1ea; --panel: #ffffff; --ink: #1f1c18; --muted: #6b645a;
+    --line: #ddd6ca; --accent: #c8102e; --accent-ink: #ffffff; --hover: #efe9df;
+    --screen-bg: #000000; --warn: #a15c00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17161a; --panel: #222126; --ink: #ece8e1; --muted: #9c968c;
+      --line: #35333a; --accent: #e5384f; --accent-ink: #ffffff; --hover: #2c2a31;
+      --warn: #f0a640;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17161a; --panel: #222126; --ink: #ece8e1; --muted: #9c968c;
+    --line: #35333a; --accent: #e5384f; --accent-ink: #ffffff; --hover: #2c2a31;
+    --warn: #f0a640;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel);
+  }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  header h1 span { color: var(--accent); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); font: inherit; font-size: 14px;
+  }
+  .btn:hover:not(:disabled) { background: var(--hover); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  main {
+    display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px;
+    padding: 16px; max-width: 1280px; margin: 0 auto;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  }
+  /* 右欄：遊戲清單＋按鍵說明，捲動頁面時固定在畫面上 */
+  #sideCol {
+    align-self: start;
+    position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto;
+  }
+  #sideCol details.card { max-width: none; margin: 0 0 12px; }
+  /* 窄螢幕：一欄，清單和說明放在遊戲畫面上方 */
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    #sideCol { order: -1; position: static; max-height: none; overflow: visible; }
+    #sideCol details.card { max-width: 768px; margin: 0 auto 12px; }
+  }
+  #list { list-style: none; margin: 6px -6px 0; padding: 0; max-height: 42vh; overflow: auto; position: relative; }
+  @media (max-width: 900px) { #list { max-height: 50vh; } }
+  #list li {
+    display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 6px; cursor: pointer;
+  }
+  #list li:hover { background: var(--hover); }
+  #list li.active { background: var(--accent); color: var(--accent-ink); }
+  #list li.active .tag { color: var(--accent-ink); border-color: currentColor; }
+  #list li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #list li .x { opacity: 0; border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; padding: 0 4px; }
+  #list li:hover .x { opacity: .6; }
+  #list li .x:hover { opacity: 1; }
+  .tag { font-size: 11px; border: 1px solid var(--line); color: var(--muted); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+  .tag.bad { color: var(--warn); border-color: var(--warn); }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px; }
+  #stage { min-width: 0; }
+  #screenWrap {
+    position: relative; background: var(--screen-bg); border-radius: 10px; overflow: hidden;
+    width: 100%; max-width: 768px; aspect-ratio: 256 / 240; margin: 0 auto;
+  }
+  #screenWrap:fullscreen { max-width: none; border-radius: 0; display: flex; align-items: center; justify-content: center; }
+  #screenWrap:fullscreen canvas { width: auto; height: 100%; aspect-ratio: 256 / 240; }
+  canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  #overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #ddd; font-size: 16px; text-align: center; padding: 24px; background: rgba(0,0,0,.55);
+  }
+  #overlay[hidden] { display: none; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px auto 4px; max-width: 768px; }
+  #slots {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+    max-width: 768px; margin: 8px auto 4px;
+  }
+  #slots[hidden] { display: none; }
+  @media (max-width: 520px) { #slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .slot {
+    background: var(--panel); border: 2px solid var(--line); border-radius: 8px;
+    padding: 6px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  }
+  .slot.sel { border-color: var(--accent); }
+  .slot .pic {
+    width: 100%; aspect-ratio: 256 / 240; border-radius: 4px; background: var(--hover);
+    display: flex; align-items: center; justify-content: center; color: var(--muted);
+    font-size: 13px; object-fit: cover; image-rendering: pixelated;
+  }
+  .slot .meta { display: flex; justify-content: space-between; gap: 4px; font-size: 12px; flex-wrap: wrap; }
+  .slot .meta span { color: var(--muted); }
+  .slot .acts { display: flex; gap: 4px; }
+  .slot .acts .btn { flex: 1; justify-content: center; padding: 2px 4px; font-size: 12px; }
+  .slot .acts .btn.del { flex: 0 0 auto; }
+  #status { text-align: center; color: var(--muted); font-size: 13px; min-height: 20px; margin-bottom: 12px; }
+  details.card { max-width: 768px; margin: 0 auto 12px; padding: 10px 14px; }
+  details.card[hidden] { display: none; }
+  #gameHelpTips { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+  #gameHelpTips:empty { display: none; }
+  #gameHelpTips li { margin: 2px 0; }
+  #gameHelpTable td:nth-child(n+2) { white-space: nowrap; }
+  details summary { cursor: pointer; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  kbd { font-family: ui-monospace, Consolas, monospace; font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; background: var(--bg); }
+  body.dragging main { outline: 3px dashed var(--accent); outline-offset: -8px; }
+</style>
+<link rel="stylesheet" href="tablet.css"></head>
+<body class="console">
+<header><a class="btn" href="index.html">遊戲庫</a>
+  <h1><span>■</span> Mili 紅白機</h1>
+  <label class="btn primary">加入 ROM / 存檔<input id="fileIn" type="file" multiple accept=".nes,.sav" hidden></label>
+</header>
+
+<main>
+  <section id="stage">
+    <div id="screenWrap">
+      <canvas id="screen" width="256" height="240"></canvas>
+      <div id="overlay">從遊戲清單選一個遊戲開始</div>
+    </div>
+    <div id="dpad" aria-label="方向鍵"><button data-button="4" aria-label="上">▲</button><button data-button="6" aria-label="左">◀</button><i></i><button data-button="7" aria-label="右">▶</button><button data-button="5" aria-label="下">▼</button></div>
+    <div id="fire"><button data-button="1">B</button><button data-button="0">A</button></div>
+    <div id="system"><button data-button="2">選擇</button><button data-button="3">開始</button></div>
+    <div id="bar">
+      <button class="btn" id="bPause" disabled>暫停 (F2)</button>
+      <button class="btn" id="bReset" disabled>重設</button>
+      <button class="btn" id="bSave" disabled>存到選取格 (F5)</button>
+      <button class="btn" id="bLoad" disabled>讀取選取格 (F8)</button>
+      <button class="btn" id="bSav" disabled>匯出 .sav</button>
+      <button class="btn" id="bMute">🔊 音效</button>
+      <button class="btn" id="bFull">全螢幕</button>
+    </div>
+    <div id="slots" hidden></div>
+    <div id="status"></div>
+  </section>
+
+  <aside id="sideCol">
+    <details class="card" id="listCard" open>
+      <summary>遊戲清單</summary>
+      <ul id="list"></ul>
+      <p class="hint" id="emptyHint">按右上角「加入 ROM / 存檔」選擇 .nes 檔，或直接把檔案拖進這個視窗。可以一次選多個，舊的 .sav 存檔也一起拖進來就會自動配對。</p>
+    </details>
+
+    <details class="card" id="gameHelp" open hidden>
+      <summary id="gameHelpTitle">本遊戲按鍵</summary>
+      <table id="gameHelpTable"></table>
+      <ul id="gameHelpTips"></ul>
+      <p class="hint" id="gameHelpNote" style="margin:8px 0 0"></p>
+    </details>
+
+    <details class="card" id="generalHelp">
+      <summary>通用按鍵對照</summary>
+      <table>
+        <tr><th></th><th>1P</th><th>2P</th></tr>
+        <tr><td>方向</td><td><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></td><td><kbd>I</kbd><kbd>K</kbd><kbd>J</kbd><kbd>L</kbd></td></tr>
+        <tr><td>A</td><td><kbd>X</kbd></td><td><kbd>.</kbd></td></tr>
+        <tr><td>B</td><td><kbd>Z</kbd></td><td><kbd>,</kbd></td></tr>
+        <tr><td>連發 A / B</td><td><kbd>S</kbd> / <kbd>A</kbd></td><td><kbd>;</kbd> / <kbd>M</kbd></td></tr>
+        <tr><td>Start</td><td><kbd>Enter</kbd></td><td><kbd>P</kbd></td></tr>
+        <tr><td>Select</td><td><kbd>右 Shift</kbd></td><td><kbd>O</kbd></td></tr>
+      </table>
+      <table>
+        <tr><th>功能鍵</th><th></th></tr>
+        <tr><td><kbd>1</kbd>～<kbd>4</kbd></td><td>選擇即時存檔格</td></tr>
+        <tr><td><kbd>F5</kbd> / <kbd>F8</kbd></td><td>存到 / 讀取選取的格子</td></tr>
+        <tr><td><kbd>F2</kbd></td><td>暫停 / 繼續</td></tr>
+      </table>
+      <p class="hint" style="margin:8px 0 0">也支援 USB / 藍牙手把：第一支是 1P，第二支是 2P。右邊的鍵是 A、下面的鍵是 B，左、上兩鍵是連發 B、A。<br>
+      電池存檔（如吞食天地2）會自動存在這台電腦的瀏覽器裡；即時存檔每個遊戲 4 格，會壓縮後再存。換瀏覽器或清除網站資料會不見，重要的進度請用「匯出 .sav」備份。</p>
+    </details>
+  </aside>
+</main>
+
+<script src="catalog.js"></script><script src="jsnes.min.js"></script>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const SUPPORTED = new Set([0,1,2,3,4,5,7,9,11,34,38,66,71,79,94,118,119,140,180,240,241]);
+
+/* ---------- 儲存（IndexedDB，失敗時退回記憶體） ---------- */
+const memStore = { roms: new Map(), sram: new Map(), states: new Map() };
+const dbp = new Promise((res) => {
+  try {
+    const r = indexedDB.open("famicom-web", 1);
+    r.onupgradeneeded = () => ["roms", "sram", "states"].forEach((n) => r.result.createObjectStore(n));
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => res(null);
+  } catch (e) { res(null); }
+});
+// idbFn 對 IndexedDB 操作並回傳 request；memFn 對 Map 操作並直接回傳結果
+async function op(store, mode, idbFn, memFn) {
+  const db = await dbp;
+  if (!db) return memFn(memStore[store]);
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode);
+    const req = idbFn(t.objectStore(store));
+    t.oncomplete = () => res(req.result);
+    t.onerror = () => rej(t.error);
+  });
+}
+const dbGet = (s, k) => op(s, "readonly", (o) => o.get(k), (m) => m.get(k));
+const dbPut = (s, k, v) => op(s, "readwrite", (o) => o.put(v, k), (m) => void m.set(k, v));
+const dbDel = (s, k) => op(s, "readwrite", (o) => o.delete(k), (m) => void m.delete(k));
+const dbKeys = (s) => op(s, "readonly", (o) => o.getAllKeys(), (m) => [...m.keys()]);
+
+/* ---------- 工具 ---------- */
+const baseName = (n) => n.replace(/\.[^.]+$/, "");
+function parseHeader(u8) {
+  // UNIF 格式（如台灣麻將）：列在清單上，但模擬器不支援
+  if (u8.length >= 16 && String.fromCharCode(...u8.subarray(0, 4)) === "UNIF") return { mapper: "UNIF", battery: false, trainer: false };
+  if (u8.length < 16 || u8[0] !== 0x4e || u8[1] !== 0x45 || u8[2] !== 0x53 || u8[3] !== 0x1a) return null;
+  return { mapper: (u8[6] >> 4) | (u8[7] & 0xf0), battery: !!(u8[6] & 2), trainer: !!(u8[6] & 4) };
+}
+let statusTimer;
+function status(msg, sticky) {
+  $("#status").textContent = msg;
+  clearTimeout(statusTimer);
+  if (!sticky) statusTimer = setTimeout(() => ($("#status").textContent = ""), 4000);
+}
+function download(name, bytes) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes]));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- 遊戲清單 ---------- */
+let current = null; // { name, base, u8, hdr }
+async function renderList() {
+  const names = (await dbKeys("roms")).sort((a, b) => a.localeCompare(b, "zh-Hant"));
+  const ul = $("#list");
+  ul.innerHTML = "";
+  $("#emptyHint").hidden = names.length > 0;
+  for (const name of names) {
+    const u8 = new Uint8Array(await dbGet("roms", name));
+    const h = parseHeader(u8);
+    const li = document.createElement("li");
+    li.title = name;
+    if (current && current.name === name) li.className = "active";
+    const span = document.createElement("span");
+    span.className = "name";
+    span.textContent = baseName(name);
+    li.append(span);
+    if (!h || !SUPPORTED.has(h.mapper)) {
+      const t = document.createElement("span");
+      t.className = "tag bad";
+      t.textContent = h ? "不支援" : "格式錯誤";
+      t.title = h ? `Mapper ${h.mapper} 這個網頁版還不支援` : "不是 iNES 格式";
+      li.append(t);
+    } else if (h.battery) {
+      const t = document.createElement("span");
+      t.className = "tag";
+      t.textContent = "存檔";
+      t.title = "有電池存檔，進度會自動保存";
+      li.append(t);
+    }
+    const x = document.createElement("button");
+    x.className = "x";
+    x.textContent = "×";
+    x.title = "從清單移除（不會刪掉你電腦裡的檔案）";
+    x.onclick = async (e) => {
+      e.stopPropagation();
+      if (!confirm(`從清單移除「${baseName(name)}」？\n遊戲進度（電池存檔、即時存檔）會保留。`)) return;
+      await dbDel("roms", name);
+      renderList();
+    };
+    li.append(x);
+    li.onclick = () => startGame(name);
+    ul.append(li);
+  }
+  // 清單捲到目前的遊戲
+  const active = ul.querySelector("li.active");
+  if (active && (active.offsetTop < ul.scrollTop || active.offsetTop + active.offsetHeight > ul.scrollTop + ul.clientHeight)) {
+    ul.scrollTop = active.offsetTop - (ul.clientHeight - active.offsetHeight) / 2;
+  }
+}
+
+async function addFiles(files) {
+  let roms = 0, savs = 0;
+  const savBases = [];
+  for (const f of files) {
+    const ext = f.name.split(".").pop().toLowerCase();
+    const buf = await f.arrayBuffer();
+    if (ext === "nes") {
+      if (!parseHeader(new Uint8Array(buf))) { status(`「${f.name}」不是有效的 NES ROM`); continue; }
+      await dbPut("roms", f.name, buf); roms++;
+    } else if (ext === "sav") {
+      if (buf.byteLength !== 0x2000) { status(`「${f.name}」大小不是 8 KB，略過`); continue; }
+      await dbPut("sram", baseName(f.name), new Uint8Array(buf)); savs++;
+      savBases.push(baseName(f.name));
+    }
+  }
+  await renderList();
+  if (roms || savs) status(`已加入 ${roms} 個遊戲、${savs} 個存檔`);
+  if (current && savBases.includes(current.base) &&
+      confirm(`剛匯入了「${current.base}」的存檔，要現在重新開始遊戲套用嗎？`)) {
+    startGame(current.name, true);
+  }
+}
+$("#fileIn").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+let dragDepth = 0;
+addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("drop", (e) => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+  addFiles([...e.dataTransfer.files]);
+});
+
+/* ---------- 畫面 ---------- */
+const ctx = $("#screen").getContext("2d");
+const img = ctx.createImageData(256, 240);
+const px = new Uint32Array(img.data.buffer);
+function onFrame(fb) { for (let i = 0; i < 61440; i++) px[i] = 0xff000000 | fb[i]; }
+
+/* ---------- 音效 ---------- */
+const AMASK = 16383;
+const aL = new Float32Array(AMASK + 1), aR = new Float32Array(AMASK + 1);
+let aW = 0, aRd = 0, audioCtx = null, muted = false;
+function ensureAudio() {
+  if (audioCtx) { audioCtx.resume(); return audioCtx.sampleRate; }
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const sp = audioCtx.createScriptProcessor(1024, 0, 2);
+    sp.onaudioprocess = (e) => {
+      const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
+      for (let i = 0; i < L.length; i++) {
+        if (aRd !== aW && !muted && running) { L[i] = aL[aRd]; R[i] = aR[aRd]; aRd = (aRd + 1) & AMASK; }
+        else { L[i] = R[i] = 0; }
+      }
+    };
+    sp.connect(audioCtx.destination);
+    return audioCtx.sampleRate;
+  } catch (e) { return 48000; }
+}
+function onAudioSample(l, r) {
+  aL[aW] = l; aR[aW] = r; aW = (aW + 1) & AMASK;
+  if (aW === aRd) aRd = (aRd + 1) & AMASK; // 緩衝滿了就丟最舊的
+}
+$("#bMute").onclick = () => {
+  muted = !muted;
+  $("#bMute").textContent = muted ? "🔇 靜音中" : "🔊 音效";
+  try { localStorage.setItem("muted", muted ? "1" : "0"); } catch (e) {}
+};
+try { if (localStorage.getItem("muted") === "1") $("#bMute").click(); } catch (e) {}
+
+/* ---------- 模擬器 ---------- */
+let nes = null, running = false, sramDirty = false;
+
+function readSram() { return nes.cpu.mem.slice(0x6000, 0x8000); }
+function writeSram(u8) { nes.cpu.mem.set(u8.subarray(0, 0x2000), 0x6000); }
+function applyCartExtras(sram) {
+  if (current.hdr.trainer) nes.cpu.mem.set(current.u8.subarray(16, 16 + 512), 0x7000);
+  if (current.hdr.battery && sram) writeSram(sram);
+}
+async function flushSram() {
+  if (!nes || !current || !current.hdr.battery || !sramDirty) return;
+  sramDirty = false;
+  try { await dbPut("sram", current.base, readSram()); } catch (e) { sramDirty = true; }
+}
+setInterval(flushSram, 2000);
+addEventListener("pagehide", flushSram);
+document.addEventListener("visibilitychange", () => { if (document.hidden) flushSram(); });
+
+async function startGame(name, skipFlush) {
+  if (!skipFlush) await flushSram();
+  const buf = await dbGet("roms", name);
+  if (!buf) return;
+  const u8 = new Uint8Array(buf);
+  const hdr = parseHeader(u8);
+  if (!hdr) { status("這個檔案不是有效的 NES ROM", true); return; }
+  if (!SUPPORTED.has(hdr.mapper)) {
+    showGameHelp(baseName(name));
+    status(`「${baseName(name)}」使用 Mapper ${hdr.mapper}，網頁版還不支援。請改用 Mesen 或 FCEUX 玩這款。`, true);
+    return;
+  }
+  const sampleRate = ensureAudio();
+  aW = aRd = 0;
+  nes = new jsnes.NES({
+    onFrame, onAudioSample, sampleRate,
+    onBatteryRamWrite: () => { sramDirty = true; },
+  });
+  try {
+    nes.loadROM(u8);
+  } catch (e) {
+    nes = null; running = false;
+    status(`載入失敗：${e.message}`, true);
+    return;
+  }
+  current = { name, base: baseName(name), u8, hdr };
+  const sram = hdr.battery ? await dbGet("sram", current.base) : null;
+  applyCartExtras(sram);
+  sramDirty = false;
+  running = true;
+  lastT = performance.now(); acc = 0;
+  $("#overlay").hidden = true;
+  ["#bPause", "#bReset", "#bSave", "#bLoad"].forEach((s) => ($(s).disabled = false));
+  $("#bSav").disabled = !hdr.battery;
+  $("#bPause").textContent = "暫停 (F2)";
+  document.title = `${current.base} - Mili 紅白機`;
+  renderList();
+  showGameHelp(current.base);
+  // 窄螢幕時遊戲畫面在清單下方，自動捲過去
+  document.querySelector("header h1").textContent = baseName(name);
+  try { await migrateOldState(); } catch (e) {}
+  renderSlots();
+  status(hdr.battery ? (sram ? "已載入電池存檔" : "這款有電池存檔，進度會自動保存") : `開始：${current.base}`);
+  $("#screen").focus();
+}
+
+function setPaused(p) {
+  if (!nes) return;
+  running = !p;
+  $("#bPause").textContent = p ? "繼續 (F2)" : "暫停 (F2)";
+  $("#overlay").textContent = "已暫停";
+  $("#overlay").hidden = !p;
+  if (!p) { lastT = performance.now(); acc = 0; ensureAudio(); }
+}
+$("#bPause").onclick = () => setPaused(running);
+
+$("#bReset").onclick = async () => {
+  if (!nes) return;
+  const sram = current.hdr.battery ? readSram() : null;
+  nes.reloadROM();
+  applyCartExtras(sram);
+  setPaused(false);
+  status("已重設");
+};
+
+/* ---------- 即時存檔：每個遊戲 4 格，gzip 壓縮 ---------- */
+const SLOTS = 4;
+let slot = 1;
+try { slot = Math.min(SLOTS, Math.max(1, Number(localStorage.getItem("slot")) || 1)); } catch (e) {}
+const slotKey = (n) => `${current.base}#${n}`;
+const canGzip = typeof CompressionStream === "function" && typeof DecompressionStream === "function";
+
+// 存檔紀錄格式：{ t, thumb, gz: ArrayBuffer }；瀏覽器不支援壓縮時改存 { raw: 字串 }；
+// 舊版單格存檔是 { t, s: 字串 }，存在 key = 遊戲名稱
+async function pack(str) {
+  if (!canGzip) return { raw: str };
+  const stream = new Blob([str]).stream().pipeThrough(new CompressionStream("gzip"));
+  return { gz: await new Response(stream).arrayBuffer() };
+}
+async function unpack(rec) {
+  if (typeof rec.s === "string") return rec.s;
+  if (typeof rec.raw === "string") return rec.raw;
+  const stream = new Blob([rec.gz]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream).text();
+}
+const recSize = (rec) => (rec.gz ? rec.gz.byteLength : (rec.raw || rec.s || "").length);
+
+function thumbnail() {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 120;
+    const x = c.getContext("2d");
+    x.imageSmoothingEnabled = false;
+    x.drawImage($("#screen"), 0, 0, 128, 120);
+    return c.toDataURL("image/jpeg", 0.8);
+  } catch (e) { return null; }
+}
+
+// 舊版的單格即時存檔搬到第 1 格（第 1 格已經有東西就不覆蓋）
+async function migrateOldState() {
+  const old = await dbGet("states", current.base);
+  if (!old || typeof old.s !== "string") return;
+  if (!(await dbGet("states", slotKey(1)))) {
+    await dbPut("states", slotKey(1), { t: old.t, thumb: null, ...(await pack(old.s)) });
+    status("舊的即時存檔已搬到第 1 格");
+  }
+  await dbDel("states", current.base);
+}
+
+const fmtTime = (t) => new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function mkBtn(text, title, fn, disabled) {
+  const b = document.createElement("button");
+  b.className = "btn"; b.textContent = text; b.title = title; b.disabled = !!disabled;
+  b.onclick = (e) => { e.stopPropagation(); fn(); };
+  return b;
+}
+let slotsRenderId = 0;
+async function renderSlots() {
+  const box = $("#slots");
+  if (!nes || !current) { box.hidden = true; return; }
+  const id = ++slotsRenderId;
+  const recs = [];
+  for (let n = 1; n <= SLOTS; n++) recs[n] = await dbGet("states", slotKey(n));
+  if (id !== slotsRenderId) return; // 有更新的一次重畫，這次放棄
+  box.innerHTML = "";
+  box.hidden = false;
+  for (let n = 1; n <= SLOTS; n++) {
+    const rec = recs[n];
+    const card = document.createElement("div");
+    card.className = "slot" + (n === slot ? " sel" : "");
+    card.title = `點一下選擇第 ${n} 格（鍵盤 ${n}）`;
+    card.onclick = () => selectSlot(n);
+    let pic;
+    if (rec && rec.thumb) { pic = document.createElement("img"); pic.src = rec.thumb; pic.alt = `第 ${n} 格預覽`; }
+    else { pic = document.createElement("div"); pic.textContent = rec ? "無預覽" : "空"; }
+    pic.className = "pic";
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const b = document.createElement("b"); b.textContent = `第 ${n} 格`;
+    const s = document.createElement("span"); s.textContent = rec ? fmtTime(rec.t) : "尚未存檔";
+    if (rec) s.title = `${fmtTime(rec.t)}・${Math.max(1, Math.round(recSize(rec) / 1024))} KB`;
+    meta.append(b, s);
+    const acts = document.createElement("div");
+    acts.className = "acts";
+    acts.append(
+      mkBtn("存", `存到第 ${n} 格`, () => { selectSlot(n, true); saveState(n); }),
+      mkBtn("讀", `讀取第 ${n} 格`, () => { selectSlot(n, true); loadState(n); }, !rec),
+    );
+    if (rec) {
+      const del = mkBtn("×", `刪除第 ${n} 格`, () => deleteState(n));
+      del.classList.add("del");
+      acts.append(del);
+    }
+    card.append(pic, meta, acts);
+    box.append(card);
+  }
+}
+function selectSlot(n, quiet) {
+  slot = n;
+  try { localStorage.setItem("slot", String(n)); } catch (e) {}
+  document.querySelectorAll("#slots .slot").forEach((el, i) => el.classList.toggle("sel", i + 1 === n));
+  if (!quiet) status(`已選擇第 ${n} 格`);
+}
+
+let saving = false;
+async function saveState(n = slot) {
+  if (!nes || saving) return;
+  saving = true;
+  try {
+    const json = JSON.stringify(nes.toJSON());
+    const thumb = thumbnail();
+    const rec = { t: Date.now(), thumb, ...(await pack(json)) };
+    await dbPut("states", slotKey(n), rec);
+    status(`已存到第 ${n} 格（${Math.max(1, Math.round(recSize(rec) / 1024))} KB）`);
+    renderSlots();
+  } catch (e) {
+    status(`存檔失敗：${e.message}`);
+  } finally { saving = false; }
+}
+async function loadState(n = slot) {
+  if (!nes) return;
+  const rec = await dbGet("states", slotKey(n));
+  if (!rec) { status(`第 ${n} 格還沒有存檔`); return; }
+  try {
+    nes.fromJSON(JSON.parse(await unpack(rec)));
+    if (current.hdr.battery) sramDirty = true;
+    setPaused(false);
+    status(`已讀取第 ${n} 格（${fmtTime(rec.t)}）`);
+  } catch (e) { status(`讀取失敗：${e.message}`); }
+}
+async function deleteState(n) {
+  if (!confirm(`刪除「${current.base}」第 ${n} 格的即時存檔？`)) return;
+  await dbDel("states", slotKey(n));
+  status(`已刪除第 ${n} 格`);
+  renderSlots();
+}
+$("#bSave").onclick = () => saveState();
+$("#bLoad").onclick = () => loadState();
+
+$("#bSav").onclick = async () => {
+  if (!nes || !current.hdr.battery) return;
+  sramDirty = true; await flushSram();
+  download(current.base + ".sav", readSram());
+};
+
+/* ---------- 主迴圈：固定 60 fps ---------- */
+let lastT = 0, acc = 0;
+const STEP = 1000 / 60;
+function loop(t) {
+  requestAnimationFrame(loop);
+  if (!nes || !running) return;
+  acc += Math.min(t - lastT, 100);
+  lastT = t;
+  let n = 0;
+  try {
+    while (acc >= STEP && n < 4) { pollPads(); nes.frame(); acc -= STEP; n++; }
+  } catch (e) {
+    running = false;
+    $("#overlay").textContent = "遊戲當掉了，按「重設」再試一次";
+    $("#overlay").hidden = false;
+    status(e.message, true);
+  }
+  if (n) ctx.putImageData(img, 0, 0);
+}
+requestAnimationFrame((t) => { lastT = t; loop(t); });
+
+/* ---------- 輸入 ---------- */
+// jsnes 按鈕：0 A, 1 B, 2 Select, 3 Start, 4 上, 5 下, 6 左, 7 右, 8 連發A, 9 連發B
+const KEYS = {
+  ArrowUp: [1, 4], ArrowDown: [1, 5], ArrowLeft: [1, 6], ArrowRight: [1, 7],
+  KeyX: [1, 0], KeyZ: [1, 1], KeyS: [1, 8], KeyA: [1, 9], Enter: [1, 3], ShiftRight: [1, 2],
+  KeyI: [2, 4], KeyK: [2, 5], KeyJ: [2, 6], KeyL: [2, 7],
+  Period: [2, 0], Comma: [2, 1], Semicolon: [2, 8], KeyM: [2, 9], KeyP: [2, 3], KeyO: [2, 2],
+};
+const held = { kb: [[], [], []], pad: [[], [], []], out: [[], [], []] };
+function sync(p, b) {
+  const on = p===2 && window.lanP2!=null ? !!(window.lanP2 & (1<<b)) : !!(held.kb[p][b] || held.pad[p][b] || (p===1 && window.padBits & (1<<b)));
+  if (on === !!held.out[p][b]) return;
+  held.out[p][b] = on;
+  if (!nes) return;
+  on ? nes.buttonDown(p, b) : nes.buttonUp(p, b);
+}
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "F2") { e.preventDefault(); setPaused(running); return; }
+  if (e.code === "F5") { e.preventDefault(); saveState(); return; }
+  if (e.code === "F8") { e.preventDefault(); loadState(); return; }
+  const d = /^Digit([1-4])$/.exec(e.code);
+  if (d && nes && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); selectSlot(Number(d[1])); return; }
+  const k = KEYS[e.code];
+  if (!k || !nes) return;
+  e.preventDefault();
+  held.kb[k[0]][k[1]] = true; sync(k[0], k[1]);
+});
+addEventListener("keyup", (e) => {
+  const k = KEYS[e.code];
+  if (!k) return;
+  held.kb[k[0]][k[1]] = false; sync(k[0], k[1]);
+});
+addEventListener("blur", () => {
+  for (const p of [1, 2]) for (let b = 0; b < 10; b++) { held.kb[p][b] = false; sync(p, b); }
+});
+
+// 手把（標準配置）：右鍵 A、下鍵 B、上鍵 連發A、左鍵 連發B
+const PAD_MAP = { 1: 0, 0: 1, 3: 8, 2: 9, 8: 2, 9: 3, 12: 4, 13: 5, 14: 6, 15: 7 };
+function pollPads() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let idx = 0;
+  for (const gp of pads) {
+    if (!gp || idx >= 2) continue;
+    const p = ++idx;
+    const st = [];
+    for (const [i, b] of Object.entries(PAD_MAP)) if (gp.buttons[i] && gp.buttons[i].pressed) st[b] = true;
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    if (ay < -0.5) st[4] = true; if (ay > 0.5) st[5] = true;
+    if (ax < -0.5) st[6] = true; if (ax > 0.5) st[7] = true;
+    for (let b = 0; b < 10; b++) { held.pad[p][b] = !!st[b]; sync(p, b); }
+  }
+}
+
+/* ---------- 各遊戲按鍵說明 ---------- */
+// rows：[動作, 紅白機按鍵]；按鍵用 + 連接，例如 "↓+A"、"按住 B"
+// unsure：按鍵是依記憶整理、比較沒把握的遊戲
+const GAME_HELP = {
+  "1943": {
+    unsure: true,
+    rows: [["移動", "方向"], ["射擊", "B"], ["連續射擊", "連發B"], ["特殊攻擊（消耗能量）", "A"], ["暫停", "Start"]],
+    tips: ["能量條就是生命，被打中或用特殊攻擊都會減少，吃「POW」可以補回來。", "射擊用連發鍵比較輕鬆。"],
+  },
+  "七龍珠Z3   烈戰人造人": {
+    rows: [],
+    tips: ["這款使用 Mapper 17，網頁版還不支援，請改用 Mesen 或 FCEUX 遊玩。"],
+  },
+  "冒險島": {
+    rows: [["移動", "←/→"], ["跳", "A"], ["丟斧頭", "B"], ["衝刺", "按住 B+←/→"], ["暫停", "Start"]],
+    tips: ["畫面上方的體力條會一直減少，要一路吃水果補充。", "碰到石頭會絆倒、碰到火堆會死掉，要跳過去。", "拿到滑板後會一直往前衝，沒辦法停下來。"],
+  },
+  "冒險島2": {
+    rows: [["移動", "←/→"], ["跳", "A"], ["丟斧頭／恐龍攻擊", "B"], ["衝刺", "按住 B+←/→"], ["暫停／道具畫面", "Start"]],
+    tips: ["每關開始前可以選要帶的道具或恐龍夥伴，用方向鍵選、A 確定。", "騎恐龍時被打到只會失去恐龍，不會死。"],
+  },
+  "冒險島3": {
+    rows: [["移動", "←/→"], ["跳", "A"], ["丟斧頭／恐龍攻擊", "B"], ["衝刺", "按住 B+←/→"], ["暫停／道具畫面", "Start"]],
+    tips: ["每關開始前可以選要帶的道具或恐龍夥伴，用方向鍵選、A 確定。", "騎恐龍時被打到只會失去恐龍，不會死。"],
+  },
+  "吞食天地2": {
+    unsure: true,
+    rows: [["移動", "方向"], ["確定／對話／叫出指令選單", "A"], ["取消", "B"], ["選單", "Start"]],
+    tips: ["這是角色扮演遊戲，有電池存檔：在遊戲裡存檔後，網頁會自動保存進度。", "重要進度可以按「匯出 .sav」另外備份。"],
+  },
+  "坦克大戰": {
+    rows: [["移動", "方向"], ["射擊", "A 或 B"], ["選 1 人／2 人／自己蓋關卡", "Select"], ["開始／暫停", "Start"]],
+    tips: ["保護畫面下方的老鷹基地，被打到就輸了。", "吃到星星會升級砲彈，吃到鏟子會暫時把基地圍牆變成鋼板。", "兩人一起玩時，2P 用 I J K L 移動、. 或 , 射擊。"],
+  },
+  "怒3": {
+    unsure: true,
+    rows: [["移動", "方向"], ["出拳", "B"], ["踢", "A"], ["跳踢", "A+B"], ["暫停", "Start"]],
+    tips: ["路上可以撿武器，撿到之後攻擊鍵會變成用武器。", "可以兩人同時玩。"],
+  },
+  "泡泡龍1": {
+    rows: [["左右移動", "←/→"], ["跳", "A"], ["吐泡泡", "B"], ["連發吐泡泡", "連發B"], ["選單選擇", "Select"], ["開始／暫停", "Start"]],
+    tips: ["吐泡泡把敵人包起來，再碰一下泡泡就能打破、消滅敵人。", "跳到泡泡上時按住跳鍵，可以踩著泡泡往上彈。", "一次打破好幾個連在一起的泡泡，分數比較高。"],
+  },
+  "炸彈超人2": {
+    rows: [["移動", "方向"], ["放炸彈", "A"], ["遙控引爆（拿到遙控道具後）", "B"], ["選模式", "Select"], ["開始／暫停", "Start"]],
+    tips: ["炸掉所有敵人後，出口才會打開；出口和道具藏在磚塊下面。", "小心別被自己的炸彈炸到。"],
+  },
+  "熱血曲棍球": {
+    unsure: true,
+    rows: [["移動", "方向"], ["射門", "A"], ["傳球", "B"], ["暫停", "Start"]],
+    tips: ["防守時用 A、B 去搶球或撞人，實際效果以遊戲畫面為準。"],
+  },
+  "熱血格鬥傳說": {
+    unsure: true,
+    rows: [["移動", "方向"], ["跑步（連按兩下）", "←←／→→"], ["出拳", "B"], ["踢", "A"], ["跳", "A+B"], ["暫停", "Start"]],
+    tips: ["跑步中出招會變成衝刺攻擊。", "最多四人的對戰遊戲，網頁版支援 1P、2P 兩人。"],
+  },
+  "熱血硬派": {
+    unsure: true,
+    rows: [["移動", "方向"], ["跑步（連按兩下）", "←←／→→"], ["往右邊攻擊", "A"], ["往左邊攻擊", "B"], ["跳", "A+B"], ["暫停", "Start"]],
+    tips: ["攻擊鍵分左右：面向哪邊，那邊的鍵是出拳，另一個鍵是往後踢。", "把敵人打倒在地後走過去，可以騎上去連續揍。"],
+  },
+  "熱血高校": {
+    unsure: true,
+    rows: [["移動", "方向"], ["進攻：投球", "B"], ["進攻：傳球", "A"], ["防守：接球", "B"], ["防守：閃躲", "A"], ["跳", "A+B"], ["暫停", "Start"]],
+    tips: ["這款依檔案判斷應該是《熱血高校躲避球部》，如果實際是別款，按鍵以遊戲畫面為準。", "跑步中投球或跳起來投球可以投出必殺球。"],
+  },
+  "瑪莉兄弟3": {
+    rows: [["移動", "←/→"], ["跳（按越久跳越高）", "A"], ["跑步／丟火球", "按住 B"], ["拿龜殼", "按住 B 碰龜殼"], ["蹲下／進水管", "↓"], ["暫停", "Start"]],
+    tips: ["浣熊裝：按住 B 跑到畫面下方的 P 條全滿，再連按 A 就能飛；在空中連按 A 會慢慢降落；按 B 甩尾巴攻擊。", "在世界地圖上按 B 可以打開道具，在關卡外先用。"],
+  },
+  "超級馬利1": {
+    rows: [["移動", "←/→"], ["跳（按越久跳越高）", "A"], ["跑步／丟火球", "按住 B"], ["蹲下／進水管", "↓"], ["暫停", "Start"]],
+    tips: ["這份 ROM 帶有修改過的 Trainer，遊戲表現可能跟原版不太一樣。", "跑步時跳得比較遠。"],
+  },
+  "雪人兄弟": {
+    rows: [["移動", "←/→"], ["跳", "A"], ["噴雪", "B"], ["連續噴雪", "連發B"], ["開始／暫停", "Start"]],
+    tips: ["一直噴雪把敵人包成雪球，再走過去推，或貼著雪球按 B 踢出去。", "雪球滾過去會撞倒路上的其他敵人，一次撞越多分數越高。"],
+  },
+  "魂斗羅1": {
+    rows: [["移動／瞄準（八方向）", "方向"], ["射擊", "B"], ["連續射擊", "連發B"], ["跳", "A"], ["趴下", "↓"], ["往下跳穿平台", "↓+A"], ["暫停", "Start"]],
+    tips: ["秘技：在標題畫面依序按 ↑ ↑ ↓ ↓ ← → ← → B A Start，開始就有 30 條命（鍵盤是 ↑ ↑ ↓ ↓ ← → ← → Z X Enter）。兩人玩時把最後的 Start 換成 Select 再按 Start。", "吃到「S」散彈槍最好用。"],
+  },
+};
+// 紅白機按鍵 → 1P 鍵盤
+const KB_NAME = { A: "X", B: "Z", "連發A": "S", "連發B": "A", Start: "Enter", Select: "右 Shift", "方向": "方向鍵" };
+function keysToHtml(spec) {
+  // 把 "按住 B+←/→" 之類的字串拆成文字和按鍵，按鍵用 <kbd> 包起來
+  const frag = document.createDocumentFragment();
+  const re = /(連發A|連發B|Start|Select|方向(?!鍵)|\bA\b|\bB\b)/g;
+  let last = 0, m;
+  const nes = document.createElement("span");
+  const kb = document.createElement("span");
+  while ((m = re.exec(spec))) {
+    if (m.index > last) { nes.append(spec.slice(last, m.index)); kb.append(spec.slice(last, m.index)); }
+    const k1 = document.createElement("kbd"); k1.textContent = m[1]; nes.append(k1);
+    const k2 = document.createElement("kbd"); k2.textContent = KB_NAME[m[1]] || m[1]; kb.append(k2);
+    last = m.index + m[1].length;
+  }
+  if (last < spec.length) { nes.append(spec.slice(last)); kb.append(spec.slice(last)); }
+  return [nes, kb];
+}
+function showGameHelp(base) {
+  const box = $("#gameHelp");
+  const h = GAME_HELP[base];
+  $("#gameHelpTitle").textContent = `《${base}》按鍵說明`;
+  const table = $("#gameHelpTable"), tips = $("#gameHelpTips");
+  table.innerHTML = ""; tips.innerHTML = "";
+  if (!h) {
+    $("#gameHelpNote").textContent = "這款還沒有專屬說明，請參考下方的通用按鍵對照。大部分紅白機遊戲是 A 跳、B 攻擊。";
+    box.hidden = false;
+    return;
+  }
+  if (h.rows.length) {
+    const head = document.createElement("tr");
+    ["動作", "紅白機", "1P 鍵盤"].forEach((t) => { const th = document.createElement("th"); th.textContent = t; head.append(th); });
+    table.append(head);
+    for (const [act, spec] of h.rows) {
+      const tr = document.createElement("tr");
+      const td0 = document.createElement("td"); td0.textContent = act;
+      const [nes, kb] = keysToHtml(spec);
+      const td1 = document.createElement("td"); td1.append(nes);
+      const td2 = document.createElement("td"); td2.append(kb);
+      tr.append(td0, td1, td2);
+      table.append(tr);
+    }
+  }
+  for (const t of h.tips || []) { const li = document.createElement("li"); li.textContent = t; tips.append(li); }
+  $("#gameHelpNote").textContent = h.unsure ? "※ 這款的按鍵是依一般版本整理，如果跟遊戲裡不一樣，請以遊戲畫面為準。" : "";
+  box.hidden = false;
+}
+
+/* ---------- 開啟時自動讀取資料夾裡的遊戲和存檔 ---------- */
+const FROM_SERVER = location.protocol === "http:" || location.protocol === "https:";
+// 沒有「開始.bat」的伺服器時（直接開檔、共用資料夾、內網網站），改用 <script> 載入 build-games.ps1 打包好的 games/*.js
+let usePacked = true;
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const el = document.createElement("script");
+    el.src = src;
+    el.onload = () => { el.remove(); res(); };
+    el.onerror = () => { el.remove(); rej(new Error("無法載入 " + src)); };
+    document.head.append(el);
+  });
+}
+async function getList() {
+  if (!usePacked) {
+    try {
+      const r = await fetch("api/roms", { cache: "no-store" });
+      if (r.ok) return await r.json();
+    } catch (e) {}
+    usePacked = true;
+  }
+  await loadScript("games/list.js");
+  return window.PACKED_GAMES;
+}
+async function getFile(kind, item) {
+  if (usePacked) {
+    await loadScript("games/" + item.js);
+    const bin = atob(window.PACKED_DATA);
+    window.PACKED_DATA = null;
+    return Uint8Array.from(bin, (c) => c.charCodeAt(0)).buffer;
+  }
+  const r = await fetch(`api/${kind}/` + encodeURIComponent(item.name), { cache: "no-store" });
+  return r.ok ? r.arrayBuffer() : null;
+}
+async function syncFromFolder() {
+  let info;
+  try { info = await getList(); } catch (e) { return; }
+  if (!info) return;
+  let added = 0, updated = 0, savs = 0;
+  for (const rom of info.roms || []) {
+    const have = await dbGet("roms", rom.name);
+    if (have && have.byteLength === rom.size) continue;
+    try {
+      const buf = await getFile("rom", rom);
+      if (!buf || !parseHeader(new Uint8Array(buf))) continue;
+      await dbPut("roms", rom.name, buf);
+      have ? updated++ : added++;
+    } catch (e) {}
+  }
+  // 電池存檔：瀏覽器裡還沒有這個遊戲的進度時才匯入，不會蓋掉在網頁上玩的進度
+  for (const sav of info.saves || []) {
+    if (sav.size !== 0x2000) continue;
+    const base = baseName(sav.name);
+    if (await dbGet("sram", base)) continue;
+    try {
+      const buf = await getFile("sav", sav);
+      if (!buf) continue;
+      await dbPut("sram", base, new Uint8Array(buf));
+      savs++;
+    } catch (e) {}
+  }
+  if (added || updated || savs) {
+    await renderList();
+    const parts = [];
+    if (added) parts.push(`新增 ${added} 個遊戲`);
+    if (updated) parts.push(`更新 ${updated} 個遊戲`);
+    if (savs) parts.push(`匯入 ${savs} 個存檔`);
+    status("已從資料夾" + parts.join("、"));
+  }
+}
+
+// 記住右欄每個區塊是展開還是收合
+for (const id of ["listCard", "gameHelp", "generalHelp"]) {
+  const el = document.getElementById(id);
+  try {
+    const v = localStorage.getItem("open:" + id);
+    if (v !== null) el.open = v === "1";
+  } catch (e) {}
+  el.addEventListener("toggle", () => {
+    try { localStorage.setItem("open:" + id, el.open ? "1" : "0"); } catch (e) {}
+  });
+}
+
+
+const selected=CATALOG.find(x=>x.id===new URLSearchParams(location.search).get('id')&&x.system==='FC'&&x.supported)
+$('#emptyHint').textContent='正在載入內網遊戲清單…'
+renderList().then(async()=>{
+ if(selected){
+ document.body.classList.add('cartridge');const r=(await getList()).roms.find(x=>x.name===selected.rom)
+ await dbPut('roms',r.name,await getFile('rom',r))
+ await startGame(r.name)
+ }
+ if(!selected)await syncFromFolder()
+}).catch(()=>$('#overlay').textContent='無法載入，請確認已解壓縮並允許瀏覽器儲存資料')
+</script><script src="tablet.js"></script><script src="room.js"></script></body></html>

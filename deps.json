@@ -1,0 +1,168 @@
+{
+  "files": {
+    "jsnes.min.js": "f38acc4284a636bef67123d4205d7607f5f4bd890ea810f3890cfbc3491cb44e",
+    "jsnes-LICENSE.txt": "530136cec696ac1fcdeb792a77472cb273f9f814ad0ed795dccdc95db7423e0a",
+    "retro/loader.js": "cff9e7b514219ce42beb8220e0ec51bc095d40f034ed2f4549b8d7c6a4eb3035",
+    "retro/unpack.js": "a0b8a12bc06a9e3be8063b39238fc453b352a6f406eae47bf8a0e8179dd866e5",
+    "retro/LICENSE": "a617fab6d251b3302b1cb2c1c94f52d1c584f6fcb2fc218ec1a475bc08053a61",
+    "retro/emulator.css": "0ba5b1ce183b6ecb95c17e54e89fbae77697ebb94ec23caca5fd19f9b569defe",
+    "retro/src/emulator.js": "3cb8860366b216fd9ebf5ecbf2489290729283963e9b0f75fbfaffd644bda3a5",
+    "retro/src/shaders.js": "79bcd4c35740b2858fc28f2f1894ddb8f483f1aba6f564869a713515726fe902",
+    "retro/src/compression.js": "bd6723ec29fee8de81118cfbddfcb53301b8f41f7c6fb22c2de44dedbf111c2c",
+    "retro/src/nipplejs.js": "cf745190f5dc5db942ad54f5683d56c6d6da445646f4b4fc23c049c9985a04df",
+    "retro/src/socket.io.min.js": "b0e735814f8dcfecd6cdb8a7ce95a297a7e1e5f2727a29e6f5901801d52fa0c5",
+    "retro/src/GameManager.js": "f026130eda3648557498c54c70cbb5b36fd71b088e7e42e5a13e413aab11d888",
+    "retro/src/storage.js": "06759f310bb2d782d2728e1d3417a0d8f613eff935d2959c1a705670041a6f2e",
+    "retro/src/gamepad.js": "27707ee9256cf3e1a6f32d1c3c42f2aed991d637773699fff566008229cc09c8"
+  },
+  "parts": {
+    "g3": {
+      "parts": [
+        "d14bbc4e74fe9bed1b51398a28475f76a188b36d640519cff7f3b3fc88a76eb3"
+      ],
+      "sha": "03289e2dddefea61415fa80949892896cdb0f4224afd4a125e426900ced14351",
+      "size": 524304
+    },
+    "g5": {
+      "parts": [
+        "32b0826a372f9d1b9f10f204c5c6777293ccff0737dc60bd8dd450435b475606"
+      ],
+      "sha": "590988b7f0ca6430739c72e4f59c226016515eb9f7d8badce5fe15c88d0c6be4",
+      "size": 49264
+    },
+    "g57": {
+      "parts": [
+        "74de5b6e4311a3b2a20efccb21da2c5f234e394cdd0700977fedf19e1817447e"
+      ],
+      "sha": "1be1bbd77af58b8c7fac16655cf8568827d73885147fc502efaa333f8a29fe22",
+      "size": 131088
+    },
+    "g59": {
+      "parts": [
+        "7682b14080155d3f913248f5ecda8e81e855ede84d8575c8c5b1722702a07ca3"
+      ],
+      "sha": "0b48f43cb43f650940e4f218a6e05907f4fc44504864bcf97ab06da6084591a6",
+      "size": 262160
+    },
+    "g60": {
+      "parts": [
+        "5f5829840dc2ee452ec2183215d2466374beaae4d2060507254e28fbf29f1183"
+      ],
+      "sha": "034848e14c432a0ef4ee32fb0074d2783365d8054ce7cff507c2ff316464fc6c",
+      "size": 24592
+    },
+    "g61": {
+      "parts": [
+        "b094d457820aafedbe459cfa022768111dcaedefdf789116bc63da8799c4867c"
+      ],
+      "sha": "8744b50f4e00f2b0f6333669ef4b1945f851fc70f697446d14b0c96cac90f462",
+      "size": 131088
+    },
+    "g63": {
+      "parts": [
+        "6f4bb53a440356ecd2495ab7edab521138a920ac1b1475566cfbfa021cc95d65"
+      ],
+      "sha": "83914c08f82fc70779121760a48392af3a5988f015794eb53cbe1aa0a165c821",
+      "size": 65552
+    },
+    "g64": {
+      "parts": [
+        "5402352b66ab46e7edbc1ed0e263037c225028d2554d582e5ce54290912339d2"
+      ],
+      "sha": "9710f31e7ee204a69aaaafb6af340efec89657a245c8d402dee95daea4f8a49f",
+      "size": 24592
+    },
+    "g65": {
+      "parts": [
+        "f14878d429e83382b841b78cad248dde7df6a72d0d24038145dc58e90ec56803"
+      ],
+      "sha": "93a46ef4b06ae30682d3cc19ce4b77da7f98f0ddaf9a3280325a347b5cbbf811",
+      "size": 49168
+    },
+    "g66": {
+      "parts": [
+        "7f4b75fe76d8a9faa48aa7403dde7914584a11c405617188fe233f890cc36192"
+      ],
+      "sha": "914c676959612fc6738a297b6b799dff848e43de4e9bd3c9f3c6783efd059e01",
+      "size": 65552
+    },
+    "g67": {
+      "parts": [
+        "b4271675cc790a46c53cfe4db05dc7d5e2cd20bcf3fe776a0e88b6c05a38d0db"
+      ],
+      "sha": "ce1e0347dd9cd270da2620d35673bec74d79f160d298bcff15b5b25a832e1e26",
+      "size": 65552
+    },
+    "g68": {
+      "parts": [
+        "33776fde67f72a54f43e27ac539a0df659855aa161c597a660fc80df6ecbd62d"
+      ],
+      "sha": "615b90a48d450f6900c077ea39412722369cf9bfddcbdcb0a9464255dd3513fe",
+      "size": 262160
+    },
+    "g69": {
+      "parts": [
+        "7b2d89291d189da3aa497db20c2362cb2354f0f7730ee95e4dd0619976785a88"
+      ],
+      "sha": "1c44c940b14f67a5a9135696a16898eeab3ee5b879d50d5ba1eba9a0a9ceb05c",
+      "size": 2097168
+    },
+    "g73": {
+      "parts": [
+        "2f896864e9c15081270c81fa20707d50982d85520b2d2f8b3e75487719fe594a"
+      ],
+      "sha": "637fa9d773cb39fcd4e55faf46bc53f82ac9d7706f8473adeb06e2b9e95c2414",
+      "size": 524304
+    },
+    "g76": {
+      "parts": [
+        "f61308a09fc2773dcab506aaf400dc24cb875d7942e5d5ba857f04354479f475"
+      ],
+      "sha": "7b4fcd1c0be33e69943dcf9c81cca67bac634a9de2881aa2f3d8f9b6a3864117",
+      "size": 524304
+    },
+    "g77": {
+      "parts": [
+        "cb9442c8aa76d0009991d8419b6ac229bc7e5cdbc1dc2f7adee11053855a6891"
+      ],
+      "sha": "a869aead5b6957fc62002ff9636e048cc34baf0100d629b07dc51aa18f220c0c",
+      "size": 24592
+    },
+    "g78": {
+      "parts": [
+        "87357feacb40aa6a717f8b513193d288810b4a6ad957d1e430a5ee5467517999"
+      ],
+      "sha": "de0ff27935752e0b5a7840d1f4ae9fe04f89236be0af79f5554fbf4f1f17d427",
+      "size": 24592
+    },
+    "g86": {
+      "parts": [
+        "623a92e58bde413346185aafca14c9b614f0f7e36b280518832e41ed3a71c306"
+      ],
+      "sha": "9ff2693fdafb0c454d571b34bae6623a806db4a317ce2fcb2fea0f721bc04083",
+      "size": 262160
+    },
+    "g87": {
+      "parts": [
+        "a6f5222f5f9d0d624a00a2d70e6da5e427cd48b39648482f4380a17a19111865"
+      ],
+      "sha": "254fb93e16d0db63b36ffa3ef1bc5a9e6cf9e9b1de347712d9936fe2ab7b690d",
+      "size": 24592
+    },
+    "g88": {
+      "parts": [
+        "023da65dca3b4c36c0825ba5ed9ecdfde8921951795daeedda2f55bee46d5d7b"
+      ],
+      "sha": "43537128b10f386fd1351e6664c30874e5362f60b7523d2fccc187e15ba611fd",
+      "size": 65552
+    },
+    "fceumm": {
+      "parts": [
+        "dfbfff463f205e048db6fbeb6e1d2bcd5d203105e78e7daef6ecccdf81ca0b29"
+      ],
+      "sha": "f1054b094e7149fd6278485bc1b2e51ff75c5259048ddb1134171e53d651f239",
+      "size": 1053006
+    }
+  },
+  "coreScript": "a64747d670289fa8c744d8e330633ba0fae5b94947e4b6f79314124806301989"
+}

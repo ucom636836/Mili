@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mili 紅白機｜平板遊戲庫</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f2e7;color:#31242a;font:16px system-ui,sans-serif}header{background:#7d1d30;color:#fff8e8;border-bottom:6px solid #efa940}section,main,nav,aside{width:min(1240px,94%);margin:auto}section,nav,form,.brand,article,.row{display:flex;gap:12px;align-items:center}section,nav{justify-content:space-between;flex-wrap:wrap;padding:18px 0}.brand{gap:16px}.brand strong{font:italic 900 44px system-ui;letter-spacing:-3px}.brand span{border-left:1px solid #ffffff60;padding-left:16px;font-weight:bold;font-size:21px}.brand small{display:block;font-size:13px;color:#ffdc99;margin-top:2px}button,input,a{border:0;border-radius:12px;min-height:48px;padding:10px 15px;color:inherit;font:bold 16px system-ui;touch-action:manipulation;text-decoration:none}a,button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center}button{background:#ece4d3}a:active,button:active{transform:translateY(2px)}input{font-weight:400;min-width:0;color:#332026;background:#fffdfa;border:1px solid #dacca9}form[hidden]{display:none}form input{width:148px;font-size:20px;letter-spacing:2px}form button{background:#ffd889;color:#431726}form{gap:8px}#offline{color:#ffeabf;font-size:15px}nav input{flex:1;min-width:210px;max-width:420px}.row{flex-wrap:wrap;gap:7px}button[aria-pressed=true]{color:#fff9e8;background:#38262e}aside{color:#685651;margin-bottom:14px}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;padding-bottom:44px}
+article{background:#fffcf5;border:1px solid #dbd0bc;box-shadow:0 3px #e7deca;border-radius:18px;padding:16px;align-items:stretch;flex-direction:column;justify-content:space-between;gap:17px}.top{display:flex;align-items:center;gap:10px}.cart{width:48px;height:50px;border-radius:6px 6px 3px 3px;background:var(--color);border-bottom:5px solid #301c2860;display:grid;place-items:center;flex:none;position:relative}.cart:before{position:absolute;content:"";top:5px;width:70%;height:4px;background:#0003;border-top:2px solid #fff4}.cart b{background:#fff6dd;width:75%;text-align:center;border-radius:3px;margin-top:9px;font:900 17px monospace;color:#31242a}.name{flex:1;min-width:0}.name strong{font-size:19px;display:block;line-height:1.35}.name small{font-size:13px;color:#73645d;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}article button{background:transparent;font-size:26px;color:#8c2834;padding:0;width:46px;flex:none}article button[aria-pressed=true]{background:#fff1ce;color:#a53a19}article a{flex:1;background:#8f2339;color:white}article .host{background:#f7dd9b;color:#46232a}#extra{background:#fffdf5;border:1px solid #dac9af} @media(max-width:750px){form{width:100%}form input{flex:1}nav input{max-width:100%}.brand strong{font-size:37px}.row button{padding:9px}section{gap:10px}}
+</style></head>
+<body><header><section><div class="brand"><strong>Mili</strong><span>紅白機遊戲庫<small>FC　/　平板內網版</small></span></div>
+<form id="joinForm" action="room.html" hidden><input name="room" aria-label="房號" placeholder="6 位數房號" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"><button>加入房間</button></form><div id="offline">單機模式 · 開啟 Start-LAN.cmd 可連線</div></section></header>
+<nav><div class="row"><button data-tab="all">全部</button><button data-tab="fav">★ 收藏</button><button data-tab="recent">最近玩過</button><a href="fc.html" id="extra">匯入遊戲</a></div><input type="search" placeholder="搜尋遊戲名稱或原檔名" aria-label="搜尋遊戲"></nav><aside aria-live="polite"></aside><main></main>
+<script src="catalog.js"></script>
+<script>
+const find=s=>document.querySelector(s),q=find('input[type=search]'),grid=find('main')
+const read=k=>{try{return JSON.parse(localStorage.getItem('mili.'+k))||[]}catch{return []}}
+const fav=new Set(read('fav'))
+let online=false,tab='all'
+function add(root,tag,t,cls=''){const n=document.createElement(tag);n.textContent=t;n.className=cls;root.append(n);return n}
+function render(){
+ const recent=read('recent')
+ const list=CATALOG.filter(x=>(tab==='all'||(tab==='fav'?fav.has(x.id):recent.includes(x.id)))&&[x.title,x.alias].join(' ').toLowerCase().includes(q.value.toLowerCase().trim()))
+ if(tab==='recent')list.sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id))
+ for(const btn of document.querySelectorAll('[data-tab]'))btn.setAttribute('aria-pressed',btn.dataset.tab===tab)
+ grid.replaceChildren()
+ find('aside').textContent=list.length?'共 '+list.length+' 款　·　'+(online?'房主按「建房」，另一台平板輸入房號。請在遊戲內選擇雙人模式。':'選擇遊戲開始，點星號可加入收藏。'):q.value?'找不到符合的遊戲。':tab==='fav'?'在遊戲旁點星號，就能收藏在這裡。':'玩過的遊戲會列在這裡。'
+ for(const x of list){
+  const i=CATALOG.indexOf(x),card=add(grid,'article',''),top=add(card,'div','','top'),cart=add(top,'div','','cart')
+  cart.style.setProperty('--color',['#ae3540','#376e71','#435482','#b47029','#764b61'][i%5])
+  add(cart,'b',String(i+1).padStart(2,'0'))
+  const box=add(top,'div','','name');add(box,'strong',x.title);add(box,'small',x.alias)
+  const star=add(top,'button',fav.has(x.id)?'★':'☆');star.setAttribute('aria-label','收藏 '+x.title);star.setAttribute('aria-pressed',fav.has(x.id))
+  star.onclick=()=>{if(fav.has(x.id))fav.delete(x.id);else fav.add(x.id);try{localStorage.setItem('mili.fav',JSON.stringify([...fav]))}catch{}render()}
+  const row=add(card,'div','','row')
+  function play(label,host){
+   const a=add(row,'a',label,host?'host':'solo');a.href=(x.core?'play':'fc')+'.html?id='+x.id+(host?'&host=1':'');a.setAttribute('aria-label',label+' '+x.title)
+   a.onclick=()=>{try{localStorage.setItem('mili.recent',JSON.stringify([x.id,...read('recent').filter(id=>id!==x.id)].slice(0,16)))}catch{}}
+  }
+  play('單機',false);if(online)play('建房',true)
+ }
+}
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{tab=b.dataset.tab;q.value='';render()}
+q.oninput=render;render();addEventListener('pageshow',render)
+if(location.protocol.startsWith('http'))fetch('/lan-status').then(r=>r.text()).then(t=>{if(t==='LAN103'){online=true;find('#offline').hidden=true;find('#joinForm').hidden=false;render()}}).catch(()=>{})
+</script></body></html>

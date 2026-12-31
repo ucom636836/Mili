@@ -1,0 +1,8 @@
+{
+  "name": "mili-fc-tablet",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {"node": ">=22"},
+  "scripts": {"setup":"node setup.cjs","start":"node server/lan.cjs","test":"node verify.cjs"},
+  "dependencies":{"ws":"8.23.4"}
+}
