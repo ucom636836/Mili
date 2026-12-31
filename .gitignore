@@ -1,0 +1,15 @@
+server/node-win-x64/
+node_modules/
+*.zip
+*.sav
+*.nes
+*.gba
+*.nds
+*.rom
+*.log
+.DS_Store
+famicom-web/games/rom*.js
+famicom-web/gba/
+famicom-web/retro/
+famicom-web/wasm.js
+famicom-web/mgba-core.js
