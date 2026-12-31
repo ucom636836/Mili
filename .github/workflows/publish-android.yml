@@ -1,0 +1,32 @@
+name: Publish Mili Android 1.0
+on:
+  push:
+    branches: [release/android-v1.0.0]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify and publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          file=Mili-FC-Tablet.apk
+          gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/git/blobs/ae1ec7dc63301e147d465f67c659a7301227cdef" > "$file"
+          echo "afc355396787202bd4e080f6cb3110d97f41aa21af9826cd2aa80d32e354d036  $file" | sha256sum -c -
+          cat > notes.md <<'END'
+          ## Android 平板版
+          [下載 Mili-FC-Tablet.apk](https://github.com/ucom636836/Mili/releases/download/v1.0.0/Mili-FC-Tablet.apk)
+
+          Android 8.0 以上，建議更新 Android System WebView。內含 44 款紅白機遊戲，可離線單機遊玩。
+
+          兩台平板安裝同一版本，連上同一個私人 Wi-Fi 或熱點。房主按「建房」，另一台輸入六位數房號。若找不到房間，可加填房主 IP。請在支援雙人的遊戲內選擇雙人模式。聲音由房主播放。
+
+          已完成本機連線與模擬頁面測試，尚未在兩台實體平板驗證。
+          
+          SHA-256 `afc355396787202bd4e080f6cb3110d97f41aa21af9826cd2aa80d32e354d036`
+          END
+          gh release create v1.0.0 "$file" --repo "$GITHUB_REPOSITORY" --target 8ef7cbe0d46b07d814682f3d2353e638ceb358fc --title 'Mili 1.0 · Android 平板離線雙人版' --notes-file notes.md
